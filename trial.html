@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Royals CDE — Common Data Environment</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+
+<link href="style.css" rel="stylesheet"/></head>
+<body>
+<div class="login-screen" id="loginScreen">
+<div class="login-card">
+<div class="crest-wrap">
+<svg aria-hidden="true" height="52" viewbox="0 0 40 40" width="52">
+<circle cx="20" cy="20" fill="#0B1B33" r="19" stroke="#C6A15B" stroke-width="2"></circle>
+<rect fill="#E4C27A" height="3" rx="1.5" width="22" x="9" y="18.5"></rect>
+<circle cx="20" cy="20" fill="none" r="4.2" stroke="#E4C27A" stroke-width="1.6"></circle>
+<circle cx="20" cy="20" fill="#E4C27A" r="1.1"></circle>
+</svg>
+</div>
+<h1>Royals CDE — sign in</h1>
+<p class="sub">Select your name and enter your PIN to open the Common Data Environment.</p>
+<form id="loginForm" onsubmit="return doLogin(event)">
+<div class="field">
+<label for="login-user">Team member</label>
+<select id="login-user"></select>
+</div>
+<div class="field">
+<label for="login-pin">PIN</label>
+<input id="login-pin" inputmode="numeric" maxlength="4" placeholder="••••" required="" type="password"/>
+</div>
+<div class="login-error" id="loginError"></div>
+<button class="btn btn-primary" style="width:100%; justify-content:center;" type="submit">Sign in</button>
+</form>
+<p class="login-note">Default PIN is 1234 for discipline members and 0000 for the Project Director (admin). An admin can add real team members and PINs under Team &amp; access once signed in. This sign-in organises editing rights within this browser — it is not a secure, multi-device authentication system.</p>
+</div>
+</div>
+<div class="overlay" id="sidebarScrim" onclick="closeSidebar()"></div>
+<header class="topbar">
+<div class="brand">
+<button aria-label="Open menu" class="hamburger" onclick="toggleSidebar()">☰</button>
+<svg aria-hidden="true" class="crest" viewbox="0 0 40 40">
+<circle cx="20" cy="20" fill="#0B1B33" r="19" stroke="#C6A15B" stroke-width="2"></circle>
+<rect fill="#E4C27A" height="3" rx="1.5" width="22" x="9" y="18.5"></rect>
+<circle cx="20" cy="20" fill="none" r="4.2" stroke="#E4C27A" stroke-width="1.6"></circle>
+<circle cx="20" cy="20" fill="#E4C27A" r="1.1"></circle>
+</svg>
+<div class="brand-text">
+<div class="name">ROYALS CONSTRUCTION<br/>CONSULTANT COMPANY</div>
+<div class="sub">Common Data Environment</div>
+</div>
+</div>
+<div class="top-controls">
+<div class="user-chip" id="userChip" style="display:none;">
+<span id="userChipName"></span>
+<span class="role" id="userChipRole"></span>
+<button onclick="logout()" type="button">Log out</button>
+</div>
+<select aria-label="Select working year" id="yearSelect" onchange="onYearChange()"></select>
+<button class="btn btn-ghost-light" onclick="exportCSV()">Export register (.csv)</button>
+<button class="btn btn-brass" onclick="openAddModal()">+ New document</button>
+</div>
+</header>
+<div class="shell">
+<nav aria-label="CDE sections" class="sidebar" id="sidebar">
+<div class="nav-group-label">Overview</div>
+<button class="nav-item" data-view="dashboard" onclick="setView('dashboard')">
+<span class="dot" style="background:var(--brass)"></span> Dashboard
+    </button>
+<div class="nav-group-label">Workflow states</div>
+<button class="nav-item" data-view="WIP" onclick="setView('WIP')">
+<span class="dot" style="background:var(--wip)"></span> Work in Progress <span class="count" id="cnt-WIP">0</span>
+</button>
+<button class="nav-item" data-view="SHARED" onclick="setView('SHARED')">
+<span class="dot" style="background:var(--shared)"></span> Shared <span class="count" id="cnt-SHARED">0</span>
+</button>
+<button class="nav-item" data-view="PUBLISHED" onclick="setView('PUBLISHED')">
+<span class="dot" style="background:var(--published)"></span> Published <span class="count" id="cnt-PUBLISHED">0</span>
+</button>
+<button class="nav-item" data-view="ARCHIVED" onclick="setView('ARCHIVED')">
+<span class="dot" style="background:var(--archived)"></span> Archived <span class="count" id="cnt-ARCHIVED">0</span>
+</button>
+<div class="nav-group-label">Records</div>
+<button class="nav-item" data-view="register" onclick="setView('register')">
+<span class="dot" style="background:var(--steel)"></span> Document register
+    </button>
+<button class="nav-item" data-view="yearly" onclick="setView('yearly')">
+<span class="dot" style="background:var(--steel)"></span> Yearly report
+    </button>
+<div class="nav-group-label">Administration</div>
+<button class="nav-item" data-view="team" id="navTeam" onclick="setView('team')" style="display:none;">
+<span class="dot" style="background:var(--brass)"></span> Team &amp; access
+    </button>
+</nav>
+<main>
+<!-- DASHBOARD -->
+<section class="view" id="view-dashboard">
+<div class="page-head">
+<div>
+<h1>Site ledger — <span id="dashYear"></span></h1>
+<p>One shared record of every drawing, model and report moving through the project this year.</p>
+</div>
+</div>
+<div class="stat-grid">
+<div class="stat-card wip"><div class="label">Work in progress</div><div class="value" id="stat-WIP">0</div></div>
+<div class="stat-card shared"><div class="label">Shared for review</div><div class="value" id="stat-SHARED">0</div></div>
+<div class="stat-card published"><div class="label">Published / authorised</div><div class="value" id="stat-PUBLISHED">0</div></div>
+<div class="stat-card archived"><div class="label">Archived</div><div class="value" id="stat-ARCHIVED">0</div></div>
+</div>
+<div class="panel">
+<h2>Year gauge — document activity by month</h2>
+<p class="hint">Reads like a site level staff: each column is a month, stacked by status. The dashed line marks today's survey point.</p>
+<div class="ledger">
+<div class="ledger-row" id="ledgerRow"></div>
+<div class="ledger-labels" id="ledgerLabels"></div>
+</div>
+<div class="legend">
+<div class="legend-item"><span class="legend-swatch" style="background:var(--wip)"></span> WIP</div>
+<div class="legend-item"><span class="legend-swatch" style="background:var(--shared)"></span> Shared</div>
+<div class="legend-item"><span class="legend-swatch" style="background:var(--published)"></span> Published</div>
+<div class="legend-item"><span class="legend-swatch" style="background:var(--archived)"></span> Archived</div>
+</div>
+</div>
+<div class="panel">
+<h2>Recent activity</h2>
+<p class="hint">Last entries logged to the register.</p>
+<div id="recentList"></div>
+</div>
+</section>
+<!-- STATUS VIEWS -->
+<section class="view" id="view-WIP"><div class="page-head"><div><h1>Work in Progress</h1><p>Drawings and models not yet checked or approved for sharing.</p></div></div><div class="card-grid" id="grid-WIP"></div></section>
+<section class="view" id="view-SHARED"><div class="page-head"><div><h1>Shared</h1><p>Checked information issued between disciplines for coordination and review.</p></div></div><div class="card-grid" id="grid-SHARED"></div></section>
+<section class="view" id="view-PUBLISHED"><div class="page-head"><div><h1>Published</h1><p>Authorised information issued for construction, costing or client sign-off.</p></div></div><div class="card-grid" id="grid-PUBLISHED"></div></section>
+<section class="view" id="view-ARCHIVED"><div class="page-head"><div><h1>Archived</h1><p>Superseded revisions kept for the audit trail. Nothing here is live.</p></div></div><div class="card-grid" id="grid-ARCHIVED"></div></section>
+<!-- REGISTER -->
+<section class="view" id="view-register">
+<div class="page-head">
+<div><h1>Document register</h1><p>Master record for <span id="regYear"></span>. Search, filter, and move items through the workflow.</p></div>
+</div>
+<div class="panel">
+<div class="toolbar">
+<input id="searchInput" oninput="renderRegister()" placeholder="Search by title or code…" type="text"/>
+<select id="statusFilter" onchange="renderRegister()">
+<option value="ALL">All statuses</option>
+<option value="WIP">Work in progress</option>
+<option value="SHARED">Shared</option>
+<option value="PUBLISHED">Published</option>
+<option value="ARCHIVED">Archived</option>
+</select>
+<select id="disciplineFilter" onchange="renderRegister()">
+<option value="ALL">All disciplines</option>
+</select>
+</div>
+<div style="overflow-x:auto;">
+<table>
+<thead><tr>
+<th>Code</th><th>Title</th><th>Discipline</th><th>Rev</th><th>Status</th><th>Date</th><th>Author</th><th></th>
+</tr></thead>
+<tbody id="registerBody"></tbody>
+</table>
+</div>
+<div class="empty" id="registerEmpty" style="display:none;">
+<strong>Nothing matches this filter</strong>
+          Try a different search term, or clear the status and discipline filters.
+        </div>
+</div>
+</section>
+<!-- YEARLY REPORT -->
+<section class="view" id="view-yearly">
+<div class="page-head"><div><h1>Yearly report — <span id="yearlyYear"></span></h1><p>Twelve months of throughput, at a glance, for close-out and audit.</p></div></div>
+<div class="panel">
+<h2>Documents published per month</h2>
+<div class="yearly-bars" id="yearlyBars"></div>
+</div>
+<div class="panel">
+<h2>Year summary</h2>
+<div class="summary-grid">
+<div class="box"><div class="n" id="sumTotal">0</div><div class="l">Total documents logged</div></div>
+<div class="box"><div class="n" id="sumPublished">0</div><div class="l">Reached published</div></div>
+<div class="box"><div class="n" id="sumArchived">0</div><div class="l">Archived / superseded</div></div>
+</div>
+</div>
+</section>
+<!-- TEAM & ACCESS -->
+<section class="view" id="view-team">
+<div class="page-head"><div><h1>Team &amp; access</h1><p>Admins only. Add team members and set which discipline each person can edit.</p></div></div>
+<div class="panel">
+<h2>Add team member</h2>
+<p class="hint">Discipline members can view the whole CDE but only advance, archive or delete documents in their own discipline. Admins can edit everything and manage the team.</p>
+<form id="teamForm" onsubmit="return addTeamMember(event)">
+<div class="field-row">
+<div class="field"><label for="t-name">Name</label><input id="t-name" placeholder="e.g. A. Kariuki" required="" type="text"/></div>
+<div class="field"><label for="t-pin">PIN (4 digits)</label><input id="t-pin" inputmode="numeric" maxlength="4" placeholder="1234" required="" type="text"/></div>
+</div>
+<div class="field-row">
+<div class="field">
+<label for="t-role">Role</label>
+<select id="t-role" onchange="document.getElementById('t-discipline-field').style.display = this.value==='Admin' ? 'none' : 'block';">
+<option value="Member">Discipline member</option>
+<option value="Admin">Admin (full access)</option>
+</select>
+</div>
+<div class="field" id="t-discipline-field">
+<label for="t-discipline">Discipline</label>
+<select id="t-discipline">
+<option>Structural</option><option>Architectural</option><option>Civil</option>
+<option>MEP</option><option>Geotechnical</option><option>Quantity Surveying</option>
+</select>
+</div>
+</div>
+<button class="btn btn-primary" type="submit">Add member</button>
+</form>
+</div>
+<div class="panel">
+<h2>Current team</h2>
+<div class="team-list" id="teamList"></div>
+</div>
+</section>
+</main>
+</div>
+<!-- Add document modal -->
+<div class="overlay" id="addOverlay">
+<div aria-labelledby="addTitle" aria-modal="true" class="modal" role="dialog">
+<h2 id="addTitle">Log a new document</h2>
+<form id="addForm" onsubmit="return submitDocument(event)">
+<div class="field">
+<label for="f-title">Title</label>
+<input id="f-title" placeholder="e.g. Foundation Plan — Block A" required="" type="text"/>
+</div>
+<div class="field-row">
+<div class="field">
+<label for="f-discipline">Discipline</label>
+<select id="f-discipline">
+<option>Structural</option>
+<option>Architectural</option>
+<option>Civil</option>
+<option>MEP</option>
+<option>Geotechnical</option>
+<option>Quantity Surveying</option>
+</select>
+</div>
+<div class="field">
+<label for="f-revision">Revision</label>
+<input id="f-revision" placeholder="P01" type="text" value="P01"/>
+</div>
+</div>
+<div class="field-row">
+<div class="field">
+<label for="f-status">Starting status</label>
+<select id="f-status">
+<option value="WIP">Work in progress</option>
+<option value="SHARED">Shared</option>
+<option value="PUBLISHED">Published</option>
+</select>
+</div>
+<div class="field">
+<label for="f-date">Date</label>
+<input id="f-date" required="" type="date"/>
+</div>
+</div>
+<div class="field">
+<label for="f-author">Author</label>
+<input id="f-author" placeholder="e.g. P. Munene" required="" type="text"/>
+</div>
+<div class="field">
+<label for="f-notes">Notes (optional)</label>
+<textarea id="f-notes" placeholder="Coordination notes, drawing reference, etc." rows="2"></textarea>
+</div>
+<div class="modal-actions">
+<button class="btn" onclick="closeAddModal()" type="button">Cancel</button>
+<button class="btn btn-primary" type="submit">Add to register</button>
+</div>
+</form>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="script.js"></script></body>
+</html>
